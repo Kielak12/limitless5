@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel — logowanie</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .login-card{max-width:420px;margin:80px auto;padding:24px;background:var(--panel);border-radius:16px;box-shadow:var(--shadow)}
+    .login-card h1{margin-bottom:1rem}
+    .form-row{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.8rem}
+    .form-row input{padding:.7rem .9rem;border:1px solid rgba(255,255,255,.12);background:#0b1221;border-radius:10px;color:var(--text)}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1rem;border-radius:10px;border:1px solid transparent;background:var(--brand);color:#000;font-weight:600;cursor:pointer}
+    .status{margin-top:.6rem;min-height:1.2rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="/#hero" aria-label="Strona główna">
+        <img src="../assets/logo.svg" alt="" width="36" height="36">
+        <span>Limitless <strong>Web</strong></span>
+      </a>
+      <nav class="nav" aria-label="Główne">
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list" aria-label="Otwórz menu">
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </button>
+        <ul id="nav-list" class="nav-list">
+          <li><a href="/#oferta">Oferta</a></li>
+          <li><a href="/#proces">Jak pracujemy</a></li>
+          <li><a href="/#realizacje">Realizacje</a></li>
+          <li><a href="/#opinie">Opinie</a></li>
+          <li><a class="btn btn-primary" href="/#kontakt">Wycena</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="login-card">
+      <h1>Zaloguj się</h1>
+      <p class="micro" style="color:var(--muted)">Login i hasło: <strong>123</strong></p>
+      <form id="login-form">
+        <div class="form-row">
+          <label for="username">Login</label>
+          <input id="username" name="username" type="text" required placeholder="123">
+        </div>
+        <div class="form-row">
+          <label for="password">Hasło</label>
+          <input id="password" name="password" type="password" required placeholder="123">
+        </div>
+        <button type="submit" class="btn">Zaloguj</button>
+        <div class="status" id="login-status"></div>
+      </form>
+    </div>
+  </main>
+
+  <script src="../assets/script.js" defer></script>
+  <script>
+  const form = document.getElementById('login-form');
+  const statusEl = document.getElementById('login-status');
+  form?.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    statusEl.textContent = "Logowanie...";
+    const data = { username: form.username.value, password: form.password.value };
+    try{
+      const resp = await fetch('/api/admin-login', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+      });
+      const j = await resp.json();
+      if(resp.ok && j.ok){
+        statusEl.textContent = "OK — przekierowuję...";
+        location.href = "/admin/";
+      }else{
+        statusEl.textContent = "Błędny login lub hasło.";
+      }
+    }catch(err){
+      statusEl.textContent = "Błąd sieci — spróbuj ponownie.";
+    }
+  });
+  </script>
+</body>
+</html>

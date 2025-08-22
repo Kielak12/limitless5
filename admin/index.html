@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel — zgłoszenia wyceny</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .toolbar{display:flex;gap:.6rem;align-items:center;justify-content:space-between;margin:24px auto 8px;max-width:1150px}
+    .toolbar .left{display:flex;gap:.6rem;align-items:center}
+    .toolbar input[type="search"]{padding:.6rem .8rem;border:1px solid rgba(255,255,255,.12);background:#0b1221;border-radius:10px;color:var(--text);min-width:260px}
+    .table-wrap{width:min(1150px,92vw);margin-inline:auto;background:var(--panel);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid rgba(255,255,255,.08);padding:.7rem .8rem;text-align:left;vertical-align:top}
+    th{position:sticky;top:0;background:rgba(11,18,33,.95);backdrop-filter:saturate(120%) blur(6px)}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .status{color:var(--muted);padding:0 1rem;margin:.8rem auto;max-width:1150px}
+    .pill{display:inline-flex;padding:.15rem .5rem;border-radius:999px;background:#16213a;border:1px solid rgba(255,255,255,.08);font-size:.8rem}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem .9rem;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--text);cursor:pointer}
+    .btn-primary{background:var(--brand);color:#000;border-color:transparent}
+  </style>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="/#hero" aria-label="Strona główna">
+        <img src="../assets/logo.svg" alt="" width="36" height="36">
+        <span>Limitless <strong>Web</strong></span>
+      </a>
+      <nav class="nav" aria-label="Główne">
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list" aria-label="Otwórz menu">
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </button>
+        <ul id="nav-list" class="nav-list">
+          <li><a href="/#oferta">Oferta</a></li>
+          <li><a href="/#proces">Jak pracujemy</a></li>
+          <li><a href="/#realizacje">Realizacje</a></li>
+          <li><a href="/#opinie">Opinie</a></li>
+          <li><a class="btn btn-primary" href="/#kontakt">Wycena</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="left">
+        <input type="search" id="q" placeholder="Szukaj (imię, e‑mail, firma, wiadomość)">
+        <button id="refresh" class="btn">Odśwież</button>
+      </div>
+      <div class="right">
+        <button id="logout" class="btn">Wyloguj</button>
+      </div>
+    </div>
+    <div class="status" id="status">Ładowanie…</div>
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Imię</th>
+            <th>E‑mail</th>
+            <th>Telefon</th>
+            <th>Firma</th>
+            <th>Strona</th>
+            <th>Plan</th>
+            <th>Wiadomość</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="../assets/script.js" defer></script>
+  <script>
+  async function ensureAuth(){
+    const r = await fetch('/api/admin-check');
+    if(!r.ok){ location.href='/admin/login.html'; return false; }
+    return true;
+  }
+  function esc(s){ return String(s||'').replace(/[&<>"]/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+  async function load(q=''){
+    const status = document.getElementById('status');
+    status.textContent = 'Ładowanie…';
+    try{
+      const url = q ? '/api/quotes?q='+encodeURIComponent(q) : '/api/quotes';
+      const resp = await fetch(url);
+      const j = await resp.json();
+      if(!resp.ok || !j.ok){ status.textContent = 'Błąd pobierania.'; return; }
+      status.textContent = 'Znaleziono: '+j.items.length;
+      const tbody = document.querySelector('#tbl tbody');
+      tbody.innerHTML = j.items.map(it=>`
+        <tr>
+          <td><span class="pill">${esc(new Date(it.created_at).toLocaleString())}</span></td>
+          <td>${esc(it.name)}</td>
+          <td>${esc(it.email)}</td>
+          <td>${esc(it.phone)}</td>
+          <td>${esc(it.company)}</td>
+          <td>${esc(it.website)}</td>
+          <td>${esc(it.plan)}</td>
+          <td>${esc(it.message)}</td>
+          <td>${esc(it.status)}</td>
+        </tr>
+      `).join('');
+    }catch(e){
+      status.textContent = 'Błąd sieci.';
+    }
+  }
+  document.getElementById('refresh').addEventListener('click', ()=> load(document.getElementById('q').value));
+  document.getElementById('q').addEventListener('input', (e)=> load(e.target.value));
+  document.getElementById('logout').addEventListener('click', async()=>{
+    await fetch('/api/admin-logout', { method:'POST' });
+    location.href = '/admin/login.html';
+  });
+  ensureAuth().then(ok => ok && load());
+  </script>
+</body>
+</html>
